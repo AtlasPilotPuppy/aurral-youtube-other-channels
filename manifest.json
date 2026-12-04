@@ -1,0 +1,40 @@
+{
+  "id": "youtube-other-channels",
+  "name": "YouTube (other channels)",
+  "version": "0.1.0",
+  "api": 1,
+  "description": "Downloads a song from a YouTube upload by any channel when its title, length and artist match, for old music that only exists on uploads by fans and archives. Searched after every other source.",
+  "uses": [
+    "youtube.com (searches and downloads audio with yt-dlp)",
+    "ffmpeg (tags the file)"
+  ],
+  "settings": [
+    {
+      "key": "lengthToleranceSeconds",
+      "label": "Length tolerance (seconds)",
+      "type": "number",
+      "help": "How far the upload's length may differ from the track's. Default 5."
+    },
+    {
+      "key": "requireArtistName",
+      "label": "Require the artist's name in the title or channel",
+      "type": "boolean",
+      "help": "On by default. Turn it off only for tracks whose artist's name is not on the upload."
+    },
+    {
+      "key": "maxResults",
+      "label": "Results offered per track",
+      "type": "number",
+      "help": "Default 3."
+    },
+    {
+      "key": "excludeWords",
+      "label": "Skip uploads whose title has",
+      "type": "text",
+      "help": "Comma-separated. Default: karaoke, remix, cover, reaction, jukebox, nonstop, medley, instrumental, full movie."
+    }
+  ],
+  "test": true,
+  "downloadSource": {},
+  "repository": "https://github.com/AtlasPilotPuppy/aurral-youtube-other-channels"
+}

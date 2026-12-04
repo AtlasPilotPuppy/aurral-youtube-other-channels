@@ -61,3 +61,37 @@ test("settings fall back to safe defaults when they are missing or out of range"
     [5, 5, 3],
   );
 });
+
+test("the result carries the requested title word for word, so Aurral's own check agrees", async () => {
+  const { toResult } = await import("../index.js");
+  const result = toResult(track, { id: "abcdefghijk", title: "My Sister KL Saigal Do naina matware", channel: "amrutvani2", durationSec: 182 });
+  assert.equal(result.title, 'Do Naina Matware (From "My Sister")');
+  assert.equal(result.data.title, 'Do Naina Matware (From "My Sister")');
+  assert.equal(result.artist, "K.L. Saigal");
+});
+
+test("words run together, or spelled by sound, are still the song", () => {
+  const ghazal = { artist: "K.L. Saigal", title: "Mara Ba Ghamza (Persian Gazal)", durationMs: 187000 };
+  assert.equal(judge(ghazal, upload({ title: "Maraba Ghamza", channel: "K.L Saigal - Topic", durationSec: 187 }), config).ok, true);
+  const song = { artist: "K.L. Saigal", title: 'Pyari Pyari Suraton (From "Dushman")', durationMs: 190000 };
+  assert.equal(judge(song, upload({ title: "Pyaari Pyaari Sooraton - K.L. Saigal", durationSec: 191 }), config).ok, true);
+  assert.equal(judge(song, upload({ title: "Pyari Pyari Dilbar - K.L. Saigal", durationSec: 191 }), config).ok, false);
+});
+
+test("a track with no length is refused unless that is turned on, and then needs the artist and a song-sized upload", () => {
+  const unknown = { artist: "K.L. Saigal", title: "Mara Ba Ghamza", durationMs: null };
+  const video = upload({ title: "K L Saigal sings Mara Ba Ghamza", durationSec: 209 });
+  assert.equal(judge(unknown, video, config).ok, false);
+  const allow = readSettings({ allowUnknownLength: true });
+  assert.equal(judge(unknown, video, allow).ok, true);
+  assert.equal(judge(unknown, upload({ title: "Mara Ba Ghamza all songs", channel: "old songs", durationSec: 209 }), readSettings({ allowUnknownLength: true, allowUnnamedArtist: true })).ok, false);
+  assert.equal(judge(unknown, upload({ title: "K L Saigal Mara Ba Ghamza", durationSec: 3170 }), allow).ok, false);
+});
+
+test("when YouTube cannot be searched the plugin says so instead of finding nothing", async () => {
+  const { findUploads } = await import("../index.js");
+  const broken = async () => { throw new Error("Sign in to confirm you are not a bot"); };
+  await assert.rejects(findUploads(track, {}, broken), /not a bot/u);
+  const found = await findUploads(track, {}, async () => []);
+  assert.deepEqual(found.accepted, []);
+});

@@ -35,11 +35,23 @@ function distance(a, b) {
   return row[b.length];
 }
 
+// How a Latin-letter spelling sounds: "pyaari" and "pyari", "sooraton" and "suraton" are one word. Other scripts are left alone.
+const sound = (word) =>
+  word
+    .replace(/aa+/gu, "a")
+    .replace(/ee+/gu, "i")
+    .replace(/oo+/gu, "u")
+    .replace(/([a-z])\1+/gu, "$1");
+const squash = (list) => list.map(sound).join("");
+
 // "matware" and "matwale", "saigal" and "sehgal": the same word spelled twice in Latin letters.
 function sameWord(wanted, found) {
   if (wanted === found) return true;
-  if (wanted.length < 5 || found.length < 5) return false;
-  return distance(wanted, found) <= (wanted.length >= 7 ? 2 : 1);
+  const a = sound(wanted);
+  const b = sound(found);
+  if (a === b) return true;
+  if (a.length < 5 || b.length < 5) return false;
+  return distance(a, b) <= (a.length >= 7 ? 2 : 1);
 }
 
 // "Do Naina Matware (From "My Sister")" is the song "Do Naina Matware".
@@ -60,6 +72,8 @@ export function readSettings(settings = {}) {
     lengthToleranceSeconds: number(settings.lengthToleranceSeconds, 5, 1, 30),
     // Aurral gives a boolean setting the value false until it is turned on, so the safe behaviour is what false means.
     requireArtistName: settings.allowUnnamedArtist !== true,
+    // The same for a track whose length is not known: false (the default) refuses it.
+    requireLength: settings.allowUnknownLength !== true,
     maxResults: Math.round(number(settings.maxResults, 3, 1, 10)),
     excluded: String(settings.excludeWords || DEFAULT_EXCLUDED)
       .split(",")
@@ -75,7 +89,9 @@ export function judge(track, video, config) {
   const text = words(`${video.title} ${video.channel}`);
   const titleWords = words(video.title);
   const missing = wanted.filter((word) => !titleWords.some((found) => sameWord(word, found)));
-  if (missing.length > (wanted.length >= 4 ? 1 : 0)) return { ok: false, why: `title lacks ${missing.join(" ")}` };
+  // "Maraba Ghamza" is "Mara Ba Ghamza": the words may be run together.
+  const runTogether = wanted.length > 1 && squash(wanted).length >= 6 && squash(titleWords).includes(squash(wanted));
+  if (!runTogether && missing.length > (wanted.length >= 4 ? 1 : 0)) return { ok: false, why: `title lacks ${missing.join(" ")}` };
   // Whole words, so "(Karaoke)" and "karaoke," count as much as " karaoke ".
   const haystack = ` ${titleWords.join(" ")} `;
   const asked = ` ${words(track.title).join(" ")} `;
@@ -84,13 +100,21 @@ export function judge(track, video, config) {
     if (phrase.trim() && haystack.includes(phrase) && !asked.includes(phrase)) return { ok: false, why: `title has "${word}"` };
   }
   if (video.liveStatus && video.liveStatus !== "not_live" && video.liveStatus !== "") return { ok: false, why: "a live stream" };
-  if (!track.durationMs || !video.durationSec) return { ok: false, why: "no length to compare" };
-  const gap = Math.abs(video.durationSec - track.durationMs / 1000);
-  if (gap > config.lengthToleranceSeconds) return { ok: false, why: `length differs by ${Math.round(gap)}s` };
+  if (!video.durationSec) return { ok: false, why: "the upload has no length" };
+  const unknownLength = !track.durationMs;
+  let gap = 0;
+  if (unknownLength) {
+    // Nothing to compare the upload's length with: only when asked, and only a song-sized upload that names the artist.
+    if (config.requireLength) return { ok: false, why: "the track has no length to compare" };
+    if (video.durationSec < 60 || video.durationSec > 900) return { ok: false, why: "the upload is not song-sized" };
+  } else {
+    gap = Math.abs(video.durationSec - track.durationMs / 1000);
+    if (gap > config.lengthToleranceSeconds) return { ok: false, why: `length differs by ${Math.round(gap)}s` };
+  }
   const artistWords = words(track.artist).filter((word) => word.length >= 3 && !["the", "and", "various", "artists"].includes(word));
   const artistSeen = artistWords.some((word) => text.some((found) => sameWord(word, found)));
-  if (config.requireArtistName && artistWords.length && !artistSeen) return { ok: false, why: "the artist's name is not on the upload" };
-  const score = 100 - gap * 4 + (artistSeen ? 15 : 0) + (/\b(audio|official|full song)\b/u.test(fold(video.title)) ? 5 : 0);
+  if ((config.requireArtistName || unknownLength) && artistWords.length && !artistSeen) return { ok: false, why: "the artist's name is not on the upload" };
+  const score = 100 - gap * 4 - (unknownLength ? 30 : 0) + (artistSeen ? 15 : 0) + (/\b(audio|official|full song)\b/u.test(fold(video.title)) ? 5 : 0);
   return { ok: true, score };
 }
 
@@ -116,16 +140,20 @@ async function searchVideos(query) {
     });
 }
 
-export async function findUploads(track, settings) {
+export async function findUploads(track, settings, search = searchVideos) {
   const config = readSettings(settings);
   const title = coreTitle(track.title);
   const seen = new Map();
+  const failures = [];
+  let asked = 0;
   for (const query of [`${track.artist} ${title}`, `${title} ${track.artist}`]) {
     if (!title) break;
     let found = [];
+    asked += 1;
     try {
-      found = await searchVideos(query);
-    } catch {
+      found = await search(query);
+    } catch (error) {
+      failures.push(error);
       continue;
     }
     for (const video of found) {
@@ -135,8 +163,24 @@ export async function findUploads(track, settings) {
     }
     if ([...seen.values()].some((entry) => entry.verdict.ok)) break;
   }
+  // YouTube could not be searched at all (a bot check, no network): say so, instead of "nothing found".
+  if (asked > 0 && failures.length === asked) throw new Error(`YouTube could not be searched: ${String(failures[0]?.message ?? failures[0]).split("\n")[0].slice(0, 160)}`);
   const accepted = [...seen.values()].filter((entry) => entry.verdict.ok).sort((a, b) => b.verdict.score - a.verdict.score);
   return { accepted: accepted.slice(0, config.maxResults), all: [...seen.values()] };
+}
+
+// What Aurral is offered for an upload. The title and artist are the requested ones word for word: the plugin vouches that
+// this upload is that song, and Aurral's own check compares them with the request (a shortened title scored 0.59 against 0.70).
+export function toResult(track, video) {
+  return {
+    id: video.id,
+    title: track.title,
+    artist: track.artist,
+    album: `YouTube: ${video.channel} - ${video.title}`.slice(0, 200),
+    durationMs: video.durationSec * 1000,
+    format: "m4a",
+    data: { id: video.id, title: track.title, artist: track.artist, album: track.album ?? "" },
+  };
 }
 
 export default {
@@ -147,15 +191,7 @@ export default {
   downloadSource: {
     async search({ settings, track }) {
       const { accepted } = await findUploads(track, settings);
-      return accepted.map(({ video }) => ({
-        id: video.id,
-        title: coreTitle(track.title),
-        artist: track.artist,
-        album: `YouTube: ${video.channel} - ${video.title}`.slice(0, 200),
-        durationMs: video.durationSec * 1000,
-        format: "m4a",
-        data: { id: video.id, title: coreTitle(track.title), artist: track.artist, album: track.album ?? "" },
-      }));
+      return accepted.map(({ video }) => toResult(track, video));
     },
     async download({ result, directory }) {
       const { id, title, artist, album } = result.data;

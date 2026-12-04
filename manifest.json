@@ -1,7 +1,7 @@
 {
   "id": "youtube-other-channels",
   "name": "YouTube (other channels)",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "api": 1,
   "description": "Downloads a song from a YouTube upload by any channel when its title, length and artist match, for old music that only exists on uploads by fans and archives. Searched after every other source.",
   "uses": [
@@ -21,6 +21,12 @@
       "label": "Accept an upload that does not name the artist",
       "type": "boolean",
       "help": "Off by default: the artist's name must be in the upload's title or channel. Turn on only for tracks whose artist is not named on any upload."
+    },
+    {
+      "key": "allowUnknownLength",
+      "label": "Accept a track whose length is not known",
+      "type": "boolean",
+      "help": "Off by default: a track with no length is refused, because there is nothing to compare the upload with. Turn on to offer an upload of 1 to 15 minutes that names the artist; it is never accepted without the artist's name, and Aurral still checks the file."
     },
     {
       "key": "maxResults",

@@ -25,6 +25,7 @@ yt-dlp tags a download with the uploader's name as the artist and the video's ti
 | --- | --- | --- |
 | Length tolerance (seconds) | 5 | How far the upload's length may differ from the track's (1 to 30). |
 | Accept an upload that does not name the artist | off | Off means the artist's name must be in the upload's title or channel. Turn on only for tracks whose artist is not named on any upload. |
+| Accept a track whose length is not known | off | Off means a track with no length is refused. On offers an upload of 1 to 15 minutes that names the artist (always required for such a track). |
 | Results offered per track | 3 | 1 to 10. |
 | Skip uploads whose title has | karaoke, remix, cover, reaction, jukebox, nonstop, medley, instrumental, full movie, mashup, slowed, reverb, 8d | Comma-separated. |
 
@@ -34,6 +35,10 @@ In Aurral, open **Settings > Plugins**, paste `https://github.com/AtlasPilotPupp
 
 It needs `yt-dlp` and `ffmpeg` on the Aurral server, which the official Aurral image has.
 
+## What changed in 0.4.0
+
+Found by replaying failed tracks through Aurral's own judge: the plugin offered the upload under a shortened title (`Pyari Pyari Suraton`) and Aurral compared it with the requested `Pyari Pyari Suraton (From "Dushman")`, scored 0.59 against its 0.70 minimum, and refused a correct upload. The plugin now offers the requested title and artist word for word. It also accepts words run together (`Maraba` for `Mara Ba`) and spelled by sound (`Pyaari`, `Sooraton`), can accept a track with no length when that setting is on, and reports an error when YouTube cannot be searched instead of "nothing found".
+
 ## Be aware
 
 An upload that matches by title, length and artist can still be another take of the same song. Raise the setting's strictness (a small length tolerance, and leave "Accept an upload that does not name the artist" off) when that matters more than finding the track.
@@ -41,7 +46,7 @@ An upload that matches by title, length and artist can still be another take of 
 ## Tests
 
 ```
-node --test tests/
+node --test tests/*.test.mjs
 ```
 
 The tests cover the judging rules and need no network. Plugins are in beta, and so is Aurral's plugin API, so a future Aurral release can need an update here.

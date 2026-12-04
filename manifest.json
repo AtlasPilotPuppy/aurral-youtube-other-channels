@@ -1,7 +1,7 @@
 {
   "id": "youtube-other-channels",
   "name": "YouTube (other channels)",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "api": 1,
   "description": "Downloads a song from a YouTube upload by any channel when its title, length and artist match, for old music that only exists on uploads by fans and archives. Searched after every other source.",
   "uses": [
@@ -13,7 +13,8 @@
       "key": "lengthToleranceSeconds",
       "label": "Length tolerance (seconds)",
       "type": "number",
-      "help": "How far the upload's length may differ from the track's, 1 to 30. Leave empty to use 5."
+      "help": "How far the upload's length may differ from the track's, 1 to 30. Leave empty to use 5.",
+      "placeholder": "5"
     },
     {
       "key": "allowUnnamedArtist",
@@ -25,16 +26,19 @@
       "key": "maxResults",
       "label": "Results offered per track",
       "type": "number",
-      "help": "How many uploads to offer for each track, 1 to 10. Leave empty to use 3."
+      "help": "How many uploads to offer for each track, 1 to 10. Leave empty to use 3.",
+      "placeholder": "3"
     },
     {
       "key": "excludeWords",
       "label": "Skip uploads whose title has",
       "type": "text",
-      "help": "Comma-separated words that skip an upload. Leave empty to use: karaoke, remix, cover, reaction, jukebox, nonstop, medley, instrumental, full movie, mashup, slowed, reverb, 8d."
+      "help": "Comma-separated words that skip an upload. Leave empty to use: karaoke, remix, cover, reaction, jukebox, nonstop, medley, instrumental, full movie, mashup, slowed, reverb, 8d.",
+      "placeholder": "karaoke, remix, cover, reaction, jukebox, medley, ..."
     }
   ],
   "test": true,
   "downloadSource": {},
-  "repository": "https://github.com/AtlasPilotPuppy/aurral-youtube-other-channels"
+  "repository": "https://github.com/AtlasPilotPuppy/aurral-youtube-other-channels",
+  "priority": 60
 }

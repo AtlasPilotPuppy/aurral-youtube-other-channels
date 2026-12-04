@@ -30,7 +30,7 @@ yt-dlp tags a download with the uploader's name as the artist and the video's ti
 
 ## Install
 
-In Aurral, open **Settings > Plugins**, paste `https://github.com/AtlasPilotPuppy/aurral-youtube-other-channels`, and install it. Then, on the plugin's page, press **Test**, turn the plugin on, and set its priority **above the built-in yt-dlp source** (whose default is 50), for example 60. Lower numbers are searched first, and the plugin starts at 30, which would put it before yt-dlp, qBittorrent and every other source with a higher number.
+In Aurral, open **Settings > Plugins**, paste `https://github.com/AtlasPilotPuppy/aurral-youtube-other-channels`, and install it. Then, on the plugin's page, press **Test** and turn the plugin on. The plugin asks to start at priority 60, above the built-in yt-dlp source (whose default is 50), so every other source is tried first. A build of Aurral that does not know that field starts it at 30, which is before yt-dlp: set it above 50 yourself on the plugin's page. Lower numbers are searched first. An empty setting uses its default, shown as grey text on the page.
 
 It needs `yt-dlp` and `ffmpeg` on the Aurral server, which the official Aurral image has.
 

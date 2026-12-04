@@ -24,7 +24,7 @@ yt-dlp tags a download with the uploader's name as the artist and the video's ti
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | Length tolerance (seconds) | 5 | How far the upload's length may differ from the track's (1 to 30). |
-| Require the artist's name in the title or channel | on | Turn off only for tracks whose artist is not on the upload. |
+| Accept an upload that does not name the artist | off | Off means the artist's name must be in the upload's title or channel. Turn on only for tracks whose artist is not named on any upload. |
 | Results offered per track | 3 | 1 to 10. |
 | Skip uploads whose title has | karaoke, remix, cover, reaction, jukebox, nonstop, medley, instrumental, full movie, mashup, slowed, reverb, 8d | Comma-separated. |
 
@@ -36,7 +36,7 @@ It needs `yt-dlp` and `ffmpeg` on the Aurral server, which the official Aurral i
 
 ## Be aware
 
-An upload that matches by title, length and artist can still be another take of the same song. Raise the setting's strictness (a small length tolerance, the artist requirement on) when that matters more than finding the track.
+An upload that matches by title, length and artist can still be another take of the same song. Raise the setting's strictness (a small length tolerance, and leave "Accept an upload that does not name the artist" off) when that matters more than finding the track.
 
 ## Tests
 

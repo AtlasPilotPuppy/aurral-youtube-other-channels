@@ -29,7 +29,7 @@ test("a length outside the tolerance is refused, a wider tolerance accepts it", 
 test("the artist's name must be on the upload unless that is turned off", () => {
   const anonymous = upload({ title: "Do naina matware", channel: "old songs" });
   assert.equal(judge(track, anonymous, config).ok, false);
-  assert.equal(judge(track, anonymous, readSettings({ requireArtistName: false })).ok, true);
+  assert.equal(judge(track, anonymous, readSettings({ allowUnnamedArtist: true })).ok, true);
 });
 
 test("karaoke, covers and the like are skipped unless the track asks for them", () => {
@@ -43,6 +43,16 @@ test("Devanagari titles keep their vowel signs: the same song matches, another d
   const video = (title) => ({ title, channel: "Naveen Kumar", durationSec: 240, liveStatus: "" });
   assert.equal(judge(hindi, video("हनुमान चालीसा | Naveen Kumar"), config).ok, true);
   assert.equal(judge(hindi, video("लता मंगेशकर सलिल चौधुरी गीत संग्रह Naveen Kumar"), config).ok, false);
+});
+
+test("the settings Aurral sends for an untouched plugin keep every safety on", () => {
+  // Aurral sends false for a boolean nobody turned on, and nothing useful for an empty number or text field.
+  const untouched = readSettings({ allowUnnamedArtist: false, lengthToleranceSeconds: "", maxResults: null, excludeWords: "" });
+  assert.equal(untouched.requireArtistName, true);
+  assert.equal(untouched.lengthToleranceSeconds, 5);
+  assert.equal(untouched.maxResults, 3);
+  assert.ok(untouched.excluded.includes("karaoke"));
+  assert.equal(readSettings({ allowUnnamedArtist: true }).requireArtistName, false);
 });
 
 test("settings fall back to safe defaults when they are missing or out of range", () => {

@@ -58,7 +58,8 @@ export function readSettings(settings = {}) {
   };
   return {
     lengthToleranceSeconds: number(settings.lengthToleranceSeconds, 5, 1, 30),
-    requireArtistName: settings.requireArtistName !== false,
+    // Aurral gives a boolean setting the value false until it is turned on, so the safe behaviour is what false means.
+    requireArtistName: settings.allowUnnamedArtist !== true,
     maxResults: Math.round(number(settings.maxResults, 3, 1, 10)),
     excluded: String(settings.excludeWords || DEFAULT_EXCLUDED)
       .split(",")
